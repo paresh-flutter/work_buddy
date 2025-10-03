@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "4833579705",
+    "project_id": "work-buddy-87055",
+    "storage_bucket": "work-buddy-87055.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:4833579705:android:e4390e4d6d8c2c4ea38168",
+        "android_client_info": {
+          "package_name": "com.tbg.work_buddy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9snixRuwirUGSuogHUp9-uEbZ29ATfNI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
