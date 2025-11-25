@@ -69,7 +69,6 @@ class LeaveApprovalPage extends StatelessWidget {
                           text: 'Approve',
                           onPressed: () => _handleApproval(context, leave['id'], true),
                           backgroundColor: Colors.green,
-                          height: 36,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -78,7 +77,7 @@ class LeaveApprovalPage extends StatelessWidget {
                           text: 'Reject',
                           onPressed: () => _handleApproval(context, leave['id'], false),
                           backgroundColor: Colors.red,
-                          height: 36,
+
                         ),
                       ),
                     ],

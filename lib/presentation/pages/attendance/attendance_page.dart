@@ -32,19 +32,33 @@ class _AttendancePageState extends State<AttendancePage> {
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Attendance'),
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                title: const Text('Attendance', style: TextStyle(color: Colors.white)),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(currentUser.role),
+                        AppTheme.getRoleColor(currentUser.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.history),
                     onPressed: () => context.push('/attendance/history'),
                   ),
-                  if (RoleManager.hasPermission(currentUser, Permission.viewAllAttendance))
-                    IconButton(
-                      icon: const Icon(Icons.analytics),
-                      onPressed: () => context.push('/attendance/reports'),
-                    ),
+                  // if (RoleManager.hasPermission(currentUser, Permission.viewAllAttendance))
+                  //   IconButton(
+                  //     icon: const Icon(Icons.analytics),
+                  //     onPressed: () => context.push('/attendance/reports'),
+                  //   ),
                 ],
               ),
               body: _buildBody(appDataState, currentUser),

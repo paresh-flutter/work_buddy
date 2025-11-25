@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../domain/entities/user.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/entities/task.dart';
@@ -440,6 +439,21 @@ class DataSyncService {
     }
     
     return count > 0 ? totalHours / count : 0.0;
+  }
+
+  // Add only the missing delete methods
+  Future<void> deleteProject(String projectId) async {
+    await _firestore.collection('projects').doc(projectId).update({
+      'isActive': false,
+      'deletedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteTask(String taskId) async {
+    await _firestore.collection('tasks').doc(taskId).update({
+      'isActive': false,
+      'deletedAt': FieldValue.serverTimestamp(),
+    });
   }
 
   // Cleanup

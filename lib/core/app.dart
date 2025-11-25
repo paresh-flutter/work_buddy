@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:work_buddy/presentation/blocs/auth/auth_event.dart';
 
 import '../presentation/blocs/auth/auth_bloc.dart';
@@ -50,13 +51,20 @@ class WorkBuddyApp extends StatelessWidget {
           create: (context) => di.sl<NotificationBloc>(),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'Work Buddy',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
-        routerConfig: AppRouter.createRouter(authBloc),
+      child: ScreenUtilInit(
+        designSize: const Size(375, 812), // iPhone 11 Pro design size
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (context, child) {
+          return MaterialApp.router(
+            title: 'Work Buddy',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ThemeMode.system,
+            routerConfig: AppRouter.createRouter(authBloc),
+          );
+        },
       ),
     );
   }

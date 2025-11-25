@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_state.dart';
@@ -29,9 +30,23 @@ class _ProfilePageState extends State<ProfilePage> {
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Profile'),
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                title: const Text('Profile', style: TextStyle(color: Colors.white),),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(currentUser.role),
+                        AppTheme.getRoleColor(currentUser.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.edit),
@@ -89,29 +104,29 @@ class _ProfilePageState extends State<ProfilePage> {
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Profile Header
             _buildProfileHeader(currentUser),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
 
             // Quick Stats
             _buildQuickStats(myTasks, myAttendance, myLeaves),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
 
             // Personal Information
             _buildPersonalInfo(currentUser),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
 
             // Work Information
             _buildWorkInfo(currentUser),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
 
             // Recent Activity
             _buildRecentActivity(myTasks, myAttendance),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
 
             // Quick Actions
             _buildQuickActions(currentUser),
@@ -137,12 +152,12 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24.w),
           child: Row(
             children: [
               // Profile Picture
               CircleAvatar(
-                radius: 40,
+                radius: 40.r,
                 backgroundColor: Colors.white.withOpacity(0.2),
                 backgroundImage: currentUser.profileImageUrl != null
                     ? NetworkImage(currentUser.profileImageUrl!)
@@ -150,15 +165,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: currentUser.profileImageUrl == null
                     ? Text(
                         currentUser.name.substring(0, 1).toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 32,
+                          fontSize: 32.sp,
                           fontWeight: FontWeight.bold,
                         ),
                       )
                     : null,
               ),
-              const SizedBox(width: 20),
+              SizedBox(width: 20.w),
               
               // User Info
               Expanded(
@@ -167,32 +182,32 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Text(
                       currentUser.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
+                        fontSize: 24.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.h),
                     Text(
                       currentUser.designation,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white70,
-                        fontSize: 16,
+                        fontSize: 16.sp,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.h),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(16.r),
                       ),
                       child: Text(
                         currentUser.role.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -227,18 +242,18 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Quick Stats',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 18.sp,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Row(
               children: [
                 Expanded(
@@ -249,6 +264,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Colors.blue,
                   ),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _buildStatItem(
                     'Completed',
@@ -259,7 +275,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Row(
               children: [
                 Expanded(
@@ -270,6 +286,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Colors.orange,
                   ),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _buildStatItem(
                     'Pending Leaves',
@@ -288,20 +305,20 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildStatItem(String label, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 8),
+          Icon(icon, color: color, size: 28.sp),
+          SizedBox(height: 8.h),
           Text(
             value,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: 20.sp,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -309,7 +326,7 @@ class _ProfilePageState extends State<ProfilePage> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 12.sp,
               color: Colors.grey[600],
             ),
             textAlign: TextAlign.center,
@@ -322,34 +339,34 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildPersonalInfo(currentUser) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Text(
+                Text(
                   'Personal Information',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => context.push('/profile/edit'),
-                  icon: const Icon(Icons.edit, size: 16),
+                  icon: Icon(Icons.edit, size: 16.sp),
                   label: const Text('Edit'),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             _buildInfoRow('Email', currentUser.email, Icons.email),
             _buildInfoRow('Phone', currentUser.phone.toString(), Icons.phone),
-            if (currentUser.address != null)
-              _buildInfoRow('Address', currentUser.address!, Icons.location_on),
-            if (currentUser.emergencyContact != null)
-              _buildInfoRow('Emergency Contact', currentUser.emergencyContact!, Icons.contact_emergency),
+            // if (currentUser.address != null)
+            //   _buildInfoRow('Address', currentUser.address!, Icons.location_on),
+            // if (currentUser.emergencyContact != null)
+            //   _buildInfoRow('Emergency Contact', currentUser.emergencyContact!, Icons.contact_emergency),
           ],
         ),
       ),
@@ -359,29 +376,29 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildWorkInfo(currentUser) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Work Information',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 18.sp,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             _buildInfoRow('Department', currentUser.department, Icons.business),
             _buildInfoRow('Designation', currentUser.designation, Icons.work),
             _buildInfoRow('Role', currentUser.role.toUpperCase(), Icons.admin_panel_settings),
-            if (currentUser.joiningDate != null)
-              _buildInfoRow(
-                'Joining Date',
-                '${currentUser.joiningDate!.day}/${currentUser.joiningDate!.month}/${currentUser.joiningDate!.year}',
-                Icons.calendar_today,
-              ),
-            if (currentUser.salary != null)
-              _buildInfoRow('Salary', '\$${currentUser.salary!.toStringAsFixed(0)}', Icons.attach_money),
+            // if (currentUser.joiningDate != null)
+            //   _buildInfoRow(
+            //     'Joining Date',
+            //     '${currentUser.joiningDate!.day}/${currentUser.joiningDate!.month}/${currentUser.joiningDate!.year}',
+            //     Icons.calendar_today,
+            //   ),
+            // if (currentUser.salary != null)
+            //   _buildInfoRow('Salary', '\$${currentUser.salary!.toStringAsFixed(0)}', Icons.attach_money),
           ],
         ),
       ),
@@ -390,11 +407,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildInfoRow(String label, String value, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(vertical: 8.h),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.grey[600]),
-          const SizedBox(width: 12),
+          Icon(icon, size: 20.sp, color: Colors.grey[600]),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,15 +419,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 12.sp,
                     color: Colors.grey[600],
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
                   value,
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: TextStyle(
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -562,25 +579,25 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildQuickActions(currentUser) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Quick Actions',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 18.sp,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               childAspectRatio: 2.5,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+              crossAxisSpacing: 12.w,
+              mainAxisSpacing: 12.h,
               children: [
                 _buildActionButton(
                   'Edit Profile',
@@ -630,25 +647,25 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildActionButton(String label, IconData icon, Color color, VoidCallback onPressed) {
     return InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12.w),
         decoration: BoxDecoration(
           color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           border: Border.all(color: color.withOpacity(0.3)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(width: 8),
+            Icon(icon, color: color, size: 20.sp),
+            SizedBox(width: 8.w),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
                   color: color,
                   fontWeight: FontWeight.w600,
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
             ),

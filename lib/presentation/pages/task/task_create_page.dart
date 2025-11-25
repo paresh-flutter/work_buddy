@@ -72,258 +72,260 @@ class _TaskCreatePageState extends State<TaskCreatePage> {
                     ),
                 ],
               ),
-              body: Form(
-                key: _formKey,
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    // Task Title
-                    TextFormField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Task Title *',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.title),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter a task title';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Task Description
-                    TextFormField(
-                      controller: _descriptionController,
-                      decoration: const InputDecoration(
-                        labelText: 'Description *',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.description),
-                      ),
-                      maxLines: 4,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter a description';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Priority Selection
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedPriority,
-                      decoration: const InputDecoration(
-                        labelText: 'Priority',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.flag),
-                      ),
-                      items: _priorities.map((priority) {
-                        return DropdownMenuItem(
-                          value: priority,
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 12,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  color: _getPriorityColor(priority),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(priority.toUpperCase()),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedPriority = value!;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Assignee Selection (if user has permission)
-                    if (RoleManager.hasPermission(currentUser, Permission.assignTask))
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedAssignee,
+              body: SafeArea(
+                child: Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      // Task Title
+                      TextFormField(
+                        controller: _titleController,
                         decoration: const InputDecoration(
-                          labelText: 'Assign to',
+                          labelText: 'Task Title *',
                           border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.person),
+                          prefixIcon: Icon(Icons.title),
                         ),
-                        items: employees.map((employee) {
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter a task title';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Task Description
+                      TextFormField(
+                        controller: _descriptionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Description *',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.description),
+                        ),
+                        maxLines: 4,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter a description';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Priority Selection
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedPriority,
+                        decoration: const InputDecoration(
+                          labelText: 'Priority',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.flag),
+                        ),
+                        items: _priorities.map((priority) {
                           return DropdownMenuItem(
-                            value: employee.id,
+                            value: priority,
                             child: Row(
                               children: [
-                                CircleAvatar(
-                                  radius: 12,
-                                  backgroundColor: AppTheme.getRoleColor(employee.role),
-                                  child: Text(
-                                    employee.name.substring(0, 1).toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    color: _getPriorityColor(priority),
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(employee.name),
-                                      Text(
-                                        employee.designation,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey[600],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                Text(priority.toUpperCase()),
                               ],
                             ),
                           );
                         }).toList(),
                         onChanged: (value) {
                           setState(() {
-                            _selectedAssignee = value;
+                            _selectedPriority = value!;
                           });
                         },
-                        validator: (value) {
-                          if (value == null) {
-                            return 'Please select an assignee';
-                          }
-                          return null;
-                        },
                       ),
-                    if (RoleManager.hasPermission(currentUser, Permission.assignTask))
                       const SizedBox(height: 16),
 
-                    // Project Selection (if available)
-                    if (projects.isNotEmpty)
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedProject,
-                        decoration: const InputDecoration(
-                          labelText: 'Project (Optional)',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.folder),
-                        ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('No Project'),
+                      // Assignee Selection (if user has permission)
+                      if (RoleManager.hasPermission(currentUser, Permission.assignTask))
+                        DropdownButtonFormField<String>(
+                          initialValue: _selectedAssignee,
+                          decoration: const InputDecoration(
+                            labelText: 'Assign to',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.person),
                           ),
-                          ...projects.map((project) {
+                          items: employees.map((employee) {
                             return DropdownMenuItem(
-                              value: project.id,
+                              value: employee.id,
                               child: Row(
                                 children: [
-                                  Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      color: _getProjectStatusColor(project.status),
-                                      shape: BoxShape.circle,
+                                  CircleAvatar(
+                                    radius: 12,
+                                    backgroundColor: AppTheme.getRoleColor(employee.role),
+                                    child: Text(
+                                      employee.name.substring(0, 1).toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Expanded(child: Text(project.name)),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(employee.name),
+                                        Text(
+                                          employee.designation,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[600],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             );
-                          }),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedProject = value;
-                          });
-                        },
-                      ),
-                    if (projects.isNotEmpty) const SizedBox(height: 16),
-
-                    // Due Date Selection
-                    InkWell(
-                      onTap: _selectDueDate,
-                      child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Due Date (Optional)',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.calendar_today),
-                        ),
-                        child: Text(
-                          _dueDate != null
-                              ? '${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}'
-                              : 'Select due date',
-                          style: TextStyle(
-                            color: _dueDate != null ? null : Colors.grey[600],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Estimated Hours
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Estimated Hours: ${_estimatedHours.toStringAsFixed(1)}h',
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                        Slider(
-                          value: _estimatedHours,
-                          min: 0.5,
-                          max: 40.0,
-                          divisions: 79,
+                          }).toList(),
                           onChanged: (value) {
                             setState(() {
-                              _estimatedHours = value;
+                              _selectedAssignee = value;
+                            });
+                          },
+                          validator: (value) {
+                            if (value == null) {
+                              return 'Please select an assignee';
+                            }
+                            return null;
+                          },
+                        ),
+                      if (RoleManager.hasPermission(currentUser, Permission.assignTask))
+                        const SizedBox(height: 16),
+
+                      // Project Selection (if available)
+                      if (projects.isNotEmpty)
+                        DropdownButtonFormField<String>(
+                          initialValue: _selectedProject,
+                          decoration: const InputDecoration(
+                            labelText: 'Project (Optional)',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.folder),
+                          ),
+                          items: [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('No Project'),
+                            ),
+                            ...projects.map((project) {
+                              return DropdownMenuItem(
+                                value: project.id,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: _getProjectStatusColor(project.status),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: Text(project.name)),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedProject = value;
                             });
                           },
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
+                      if (projects.isNotEmpty) const SizedBox(height: 16),
 
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _isLoading ? null : () => context.pop(),
-                            child: const Text('Cancel'),
+                      // Due Date Selection
+                      InkWell(
+                        onTap: _selectDueDate,
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Due Date (Optional)',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.calendar_today),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: _isLoading ? null : _createTask,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.getRoleColor(currentUser.role),
-                              foregroundColor: Colors.white,
+                          child: Text(
+                            _dueDate != null
+                                ? '${_dueDate!.day}/${_dueDate!.month}/${_dueDate!.year}'
+                                : 'Select due date',
+                            style: TextStyle(
+                              color: _dueDate != null ? null : Colors.grey[600],
                             ),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Text('Create Task'),
                           ),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Estimated Hours
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Estimated Hours: ${_estimatedHours.toStringAsFixed(1)}h',
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          ),
+                          Slider(
+                            value: _estimatedHours,
+                            min: 0.5,
+                            max: 40.0,
+                            divisions: 79,
+                            onChanged: (value) {
+                              setState(() {
+                                _estimatedHours = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+
+                      // Action Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _isLoading ? null : () => context.pop(),
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _createTask,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('Create Task'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

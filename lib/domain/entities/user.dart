@@ -4,7 +4,7 @@ class User extends Equatable {
   final String id;
   final String name;
   final String email;
-  final String role; // 'admin', 'manager', 'employee'
+  final String role; // 'admin', 'manager', 'staff'
   final String? profilePicture;
   final String? phone;
   final String? department;

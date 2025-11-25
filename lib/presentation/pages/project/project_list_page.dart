@@ -5,6 +5,7 @@ import '../../blocs/app_data/app_data_bloc.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../../domain/entities/project.dart';
+import '../../../domain/entities/user.dart';
 import '../../../core/utils/role_manager.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -43,20 +44,40 @@ class _ProjectListPageState extends State<ProjectListPage> {
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Projects'),
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                title: const Text('Projects', style: TextStyle(color: Colors.white),),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.search),
-                    onPressed: () => _showSearchDialog(context),
-                  ),
-                  if (RoleManager.hasPermission(currentUser, Permission.createProject))
-                    IconButton(
-                      icon: const Icon(Icons.add),
-                      onPressed: () => context.push('/projects/create'),
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(currentUser.role),
+                        AppTheme.getRoleColor(currentUser.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                ],
+                  ),
+                ),
+                // actions: [
+                //   IconButton(
+                //     icon: const Icon(Icons.search),
+                //     onPressed: () => _showSearchDialog(context),
+                //   ),
+                //   if (RoleManager.hasPermission(currentUser, Permission.viewTeamAnalytics))
+                //     IconButton(
+                //       icon: const Icon(Icons.analytics),
+                //       onPressed: () => context.push('/analytics'),
+                //       tooltip: 'Project Analytics',
+                //     ),
+                //   if (RoleManager.hasPermission(currentUser, Permission.createProject))
+                //     IconButton(
+                //       icon: const Icon(Icons.add),
+                //       onPressed: () => context.push('/projects/create'),
+                //     ),
+                // ],
               ),
               body: _buildBody(appDataState, currentUser),
               floatingActionButton: RoleManager.hasPermission(currentUser, Permission.createProject)
@@ -102,7 +123,12 @@ class _ProjectListPageState extends State<ProjectListPage> {
 
     List<Project> projects = appDataState.filteredProjects;
 
-    // Apply filters
+    // Apply role-based filtering first
+    projects = projects.where((project) => 
+      RoleManager.canViewProject(currentUser, project)
+    ).toList();
+
+    // Apply user filters
     projects = _applyFilters(projects);
 
     return Column(
@@ -128,12 +154,12 @@ class _ProjectListPageState extends State<ProjectListPage> {
                 onPressed: () => context.push('/projects/kanban'),
                 tooltip: 'Kanban View',
               ),
-              if (RoleManager.hasPermission(currentUser, Permission.viewAllProjects))
-                IconButton(
-                  icon: const Icon(Icons.analytics),
-                  onPressed: () => context.push('/projects/analytics'),
-                  tooltip: 'Analytics',
-                ),
+              // if (RoleManager.hasPermission(currentUser, Permission.viewAllProjects))
+              //   IconButton(
+              //     icon: const Icon(Icons.analytics),
+              //     onPressed: () => context.push('/projects/analytics'),
+              //     tooltip: 'Analytics',
+              //   ),
             ],
           ),
         ),
@@ -279,8 +305,9 @@ class _ProjectListPageState extends State<ProjectListPage> {
   }
 
   Widget _buildProjectCard(Project project, currentUser, AppDataLoaded appDataState) {
-    final canEdit = RoleManager.hasPermission(currentUser, Permission.editProject);
+    final canEdit = RoleManager.canEditProject(currentUser, project);
     final canViewDetails = RoleManager.hasPermission(currentUser, Permission.viewProjectDetails);
+    final canManageMembers = RoleManager.canManageProjectMembers(currentUser, project);
 
     // Get project tasks
     final projectTasks = appDataState.tasks
@@ -357,10 +384,10 @@ class _ProjectListPageState extends State<ProjectListPage> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: _getPriorityColor(project.priority).withOpacity(0.1),
+                          color: _getPriorityColor(project.priority).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _getPriorityColor(project.priority).withOpacity(0.3),
+                            color: _getPriorityColor(project.priority).withValues(alpha: 0.3),
                           ),
                         ),
                         child: Text(
@@ -374,51 +401,11 @@ class _ProjectListPageState extends State<ProjectListPage> {
                       ),
                     ],
                   ),
-                  if (canEdit)
+                  if (canEdit || canManageMembers || canViewDetails)
                     PopupMenuButton<String>(
                       onSelected: (value) => _handleProjectAction(value, project),
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'view',
-                          child: Row(
-                            children: [
-                              Icon(Icons.visibility, size: 16),
-                              SizedBox(width: 8),
-                              Text('View Details'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              Icon(Icons.edit, size: 16),
-                              SizedBox(width: 8),
-                              Text('Edit'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'tasks',
-                          child: Row(
-                            children: [
-                              Icon(Icons.task_alt, size: 16),
-                              SizedBox(width: 8),
-                              Text('View Tasks'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'team',
-                          child: Row(
-                            children: [
-                              Icon(Icons.group, size: 16),
-                              SizedBox(width: 8),
-                              Text('Team'),
-                            ],
-                          ),
-                        ),
-                      ],
+                      itemBuilder: (context) => _buildProjectMenuItems(currentUser, project),
+                      child: const Icon(Icons.more_vert),
                     ),
                 ],
               ),
@@ -676,6 +663,98 @@ class _ProjectListPageState extends State<ProjectListPage> {
     return Colors.red;
   }
 
+
+  List<PopupMenuEntry<String>> _buildProjectMenuItems(User currentUser, Project project) {
+    List<PopupMenuEntry<String>> items = [];
+    
+    // View details option
+    if (RoleManager.hasPermission(currentUser, Permission.viewProjectDetails)) {
+      items.add(const PopupMenuItem(
+        value: 'view',
+        child: Row(
+          children: [
+            Icon(Icons.visibility, size: 16),
+            SizedBox(width: 8),
+            Text('View Details'),
+          ],
+        ),
+      ));
+    }
+    
+    // Edit option
+    if (RoleManager.canEditProject(currentUser, project)) {
+      items.add(const PopupMenuItem(
+        value: 'edit',
+        child: Row(
+          children: [
+            Icon(Icons.edit, size: 16),
+            SizedBox(width: 8),
+            Text('Edit Project'),
+          ],
+        ),
+      ));
+    }
+    
+    // Manage members option
+    if (RoleManager.canManageProjectMembers(currentUser, project)) {
+      items.add(const PopupMenuItem(
+        value: 'members',
+        child: Row(
+          children: [
+            Icon(Icons.group, size: 16),
+            SizedBox(width: 8),
+            Text('Manage Members'),
+          ],
+        ),
+      ));
+    }
+    
+    // Create task option
+    if (RoleManager.hasPermission(currentUser, Permission.createTask)) {
+      items.add(const PopupMenuItem(
+        value: 'create_task',
+        child: Row(
+          children: [
+            Icon(Icons.add_task, size: 16),
+            SizedBox(width: 8),
+            Text('Create Task'),
+          ],
+        ),
+      ));
+    }
+    
+    // Analytics option for managers/admins
+    if (RoleManager.hasPermission(currentUser, Permission.viewTeamAnalytics)) {
+      items.add(const PopupMenuItem(
+        value: 'analytics',
+        child: Row(
+          children: [
+            Icon(Icons.analytics, size: 16),
+            SizedBox(width: 8),
+            Text('View Analytics'),
+          ],
+        ),
+      ));
+    }
+    
+    // Delete option for admins
+    if (RoleManager.hasPermission(currentUser, Permission.deleteProject)) {
+      if (items.isNotEmpty) items.add(const PopupMenuDivider());
+      items.add(const PopupMenuItem(
+        value: 'delete',
+        child: Row(
+          children: [
+            Icon(Icons.delete, size: 16, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Delete', style: TextStyle(color: Colors.red)),
+          ],
+        ),
+      ));
+    }
+    
+    return items;
+  }
+  
   void _handleProjectAction(String action, Project project) {
     switch (action) {
       case 'view':
@@ -684,13 +763,54 @@ class _ProjectListPageState extends State<ProjectListPage> {
       case 'edit':
         context.push('/projects/${project.id}/edit');
         break;
-      case 'tasks':
-        context.push('/tasks?project=${project.id}');
+      case 'members':
+        context.push('/projects/${project.id}/members');
         break;
-      case 'team':
-        context.push('/projects/${project.id}/team');
+      case 'create_task':
+        context.push('/tasks/create?projectId=${project.id}');
+        break;
+      case 'analytics':
+        context.push('/analytics?projectId=${project.id}');
+        break;
+      case 'delete':
+        _showDeleteConfirmation(project);
         break;
     }
+  }
+  
+  void _showDeleteConfirmation(Project project) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Project'),
+        content: Text('Are you sure you want to delete "${project.name}"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteProject(project);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  void _deleteProject(Project project) {
+    context.read<AppDataBloc>().add(DeleteProjectEvent(project.id));
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Project deleted successfully!'),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   void _showSearchDialog(BuildContext context) {

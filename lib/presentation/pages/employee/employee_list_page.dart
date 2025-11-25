@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import '../../blocs/app_data/app_data_bloc.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -22,7 +23,18 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
   String _selectedStatus = 'All';
   
   final List<String> _departments = ['All', 'Engineering', 'HR', 'Marketing', 'Sales', 'Finance'];
-  final List<String> _roles = ['All', 'Admin', 'Manager', 'Staff'];
+  List<String> _getRoleOptions(String userRole) {
+    final baseRoles = ['All'];
+    switch (userRole.toLowerCase()) {
+      case 'admin':
+        return [...baseRoles, 'Admin', 'Manager', 'Staff'];
+      case 'manager':
+        return [...baseRoles, 'Manager', 'Staff'];
+      case 'staff':
+      default:
+        return [...baseRoles, 'Staff'];
+    }
+  }
   final List<String> _statuses = ['All', 'Active', 'Inactive'];
 
   @override
@@ -45,20 +57,34 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Employees'),
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                title: const Text('Employees', style: TextStyle(color: Colors.white),),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.search),
-                    onPressed: () => _showSearchDialog(context),
-                  ),
-                  if (RoleManager.hasPermission(currentUser, Permission.createEmployee))
-                    IconButton(
-                      icon: const Icon(Icons.person_add),
-                      onPressed: () => context.push('/employees/create'),
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(currentUser.role),
+                        AppTheme.getRoleColor(currentUser.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                ],
+                  ),
+                ),
+                // actions: [
+                //   IconButton(
+                //     icon: const Icon(Icons.search),
+                //     onPressed: () => _showSearchDialog(context),
+                //   ),
+                //   if (RoleManager.hasPermission(currentUser, Permission.createEmployee))
+                //     IconButton(
+                //       icon: const Icon(Icons.person_add),
+                //       onPressed: () => context.push('/employees/create'),
+                //     ),
+                // ],
               ),
               body: _buildBody(appDataState, currentUser),
               floatingActionButton: RoleManager.hasPermission(currentUser, Permission.createEmployee)
@@ -104,17 +130,22 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
 
     List<Employee> employees = appDataState.filteredEmployees;
 
-    // Apply filters
+    // Apply role-based filtering first
+    employees = employees.where((employee) => 
+      RoleManager.canViewEmployee(currentUser, employee)
+    ).toList();
+
+    // Apply user filters
     employees = _applyFilters(employees);
 
     return Column(
       children: [
         // Filter Bar
-        _buildFilterBar(),
+        _buildFilterBar(currentUser.role),
         
         // Employee Count
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           child: Row(
             children: [
               Text(
@@ -144,7 +175,7 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
                     context.read<AppDataBloc>().add(AppDataRefresh());
                   },
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16.w),
                     itemCount: employees.length,
                     itemBuilder: (context, index) {
                       final employee = employees[index];
@@ -157,7 +188,7 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
     );
   }
 
-  Widget _buildFilterBar() {
+  Widget _buildFilterBar(String userRole) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -198,7 +229,7 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
           // Filter Dropdowns
           Row(
             children: [
-              Expanded(
+              Flexible(
                 child: _buildFilterDropdown(
                   'Department',
                   _selectedDepartment,
@@ -207,16 +238,16 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
+              Flexible(
                 child: _buildFilterDropdown(
                   'Role',
                   _selectedRole,
-                  _roles,
+                  _getRoleOptions(userRole),
                   (value) => setState(() => _selectedRole = value!),
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
+              Flexible(
                 child: _buildFilterDropdown(
                   'Status',
                   _selectedStatus,
@@ -239,6 +270,7 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
   ) {
     return DropdownButtonFormField<String>(
       value: value,
+      isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(
@@ -277,7 +309,7 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
       }
 
       // Role filter
-      if (_selectedRole != 'All' && employee.role != _selectedRole.toLowerCase()) {
+      if (_selectedRole != 'All' && employee.role.toLowerCase() != _selectedRole.toLowerCase()) {
         return false;
       }
 
@@ -552,46 +584,56 @@ class _EmployeeListPageState extends State<EmployeeListPage> {
   }
 
   Widget _buildEmptyState(currentUser) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.people_outline,
-            size: 64,
-            color: Colors.grey[400],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No employees found',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.grey[600],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            RoleManager.hasPermission(currentUser, Permission.createEmployee)
-                ? 'Add your first employee to get started'
-                : 'No employees match your search criteria',
-            style: TextStyle(
-              color: Colors.grey[500],
-            ),
-          ),
-          if (RoleManager.hasPermission(currentUser, Permission.createEmployee)) ...[
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () => context.push('/employees/create'),
-              icon: const Icon(Icons.person_add),
-              label: const Text('Add Employee'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
-                foregroundColor: Colors.white,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.people_outline,
+                    size: 64,
+                    color: Colors.grey[400],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No employees found',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    RoleManager.hasPermission(currentUser, Permission.createEmployee)
+                        ? 'Add your first employee to get started'
+                        : 'No employees match your search criteria',
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                  if (RoleManager.hasPermission(currentUser, Permission.createEmployee)) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => context.push('/employees/create'),
+                      icon: const Icon(Icons.person_add),
+                      label: const Text('Add Employee'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 

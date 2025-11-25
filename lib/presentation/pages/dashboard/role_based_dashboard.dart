@@ -6,6 +6,7 @@ import '../../blocs/auth/auth_state.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/app_data/app_data_bloc.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/role_manager.dart';
 
 class RoleBasedDashboard extends StatefulWidget {
   const RoleBasedDashboard({super.key});
@@ -31,20 +32,34 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
         }
 
         final user = state.user;
-        
+
         // Initialize AppDataBloc when user is authenticated
         if (!_isAppDataInitialized) {
           context.read<AppDataBloc>().add(AppDataInitialize(user));
           _isAppDataInitialized = true;
         }
-        
+
         return BlocBuilder<AppDataBloc, AppDataState>(
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: Text('Welcome, ${user.name.split(' ').first}!'),
-                backgroundColor: AppTheme.getRoleColor(user.role),
+                title: Text('Welcome, ${user.name.split(' ').first}!', style: TextStyle(color: Colors.white),),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(user.role),
+                        AppTheme.getRoleColor(user.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined),
@@ -109,7 +124,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
                   ),
                 ],
               ),
-              body: _buildBody(user, appDataState),
+              body: SafeArea(child: _buildBody(user, appDataState)),
               bottomNavigationBar: _buildBottomNavigationBar(user),
             );
           },
@@ -137,7 +152,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
     if (appDataState is AppDataLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    
+
     if (appDataState is AppDataError) {
       return Center(
         child: Column(
@@ -155,9 +170,9 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
         ),
       );
     }
-    
+
     final data = appDataState is AppDataLoaded ? appDataState : null;
-    
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -210,10 +225,10 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
             childAspectRatio: 1.2,
             children: _buildStatsCards(user, data),
           ),
-          
+
           const SizedBox(height: 24),
-          
-          // Quick Actions
+
+          // Quick Actions - Role-based
           Text(
             'Quick Actions',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -221,13 +236,13 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           GridView.count(
             crossAxisCount: 3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             childAspectRatio: 1,
-            children: _buildQuickActions(user),
+            children: _buildRoleBasedQuickActions(user),
           ),
         ],
       ),
@@ -237,7 +252,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
   List<Widget> _buildStatsCards(user, AppDataLoaded? data) {
     if (data == null) {
       // Show loading placeholders
-      return List.generate(4, (index) => 
+      return List.generate(4, (index) =>
         _buildStatsCard('Loading...', '--', Icons.hourglass_empty, Colors.grey)
       );
     }
@@ -246,27 +261,27 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
       case 'admin':
         return [
           _buildStatsCard(
-            'Employees', 
-            '${data.filteredEmployees.length}', 
-            Icons.people, 
+            'Employees',
+            '${data.filteredEmployees.length}',
+            Icons.people,
             AppTheme.primaryBlue
           ),
           _buildStatsCard(
-            'Projects', 
-            '${data.filteredProjects.length}', 
-            Icons.work, 
+            'Projects',
+            '${data.filteredProjects.length}',
+            Icons.work,
             AppTheme.accentGreen
           ),
           _buildStatsCard(
-            'Pending Leaves', 
-            '${data.filteredLeaves.where((l) => l.status == 'pending').length}', 
-            Icons.pending, 
+            'Pending Leaves',
+            '${data.filteredLeaves.where((l) => l.status == 'pending').length}',
+            Icons.pending,
             AppTheme.accentOrange
           ),
           _buildStatsCard(
-            'Active Tasks', 
-            '${data.filteredTasks.where((t) => t.status != 'completed').length}', 
-            Icons.task_alt, 
+            'Active Tasks',
+            '${data.filteredTasks.where((t) => t.status != 'completed').length}',
+            Icons.task_alt,
             AppTheme.accentGreen
           ),
         ];
@@ -277,7 +292,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
         final completedTasks = data.filteredTasks.where((t) => t.status == 'completed').length;
         final totalTasks = data.filteredTasks.length;
         final progress = totalTasks > 0 ? ((completedTasks / totalTasks) * 100).round() : 0;
-        
+
         return [
           _buildStatsCard('Team', '$teamSize', Icons.group, AppTheme.managerColor),
           _buildStatsCard('Active Tasks', '$activeTasks', Icons.task_alt, AppTheme.primaryBlue),
@@ -289,13 +304,13 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
         final myTasks = data.filteredTasks.length;
         final completedTasks = data.filteredTasks.where((t) => t.status == 'completed').length;
         final myLeaves = data.filteredLeaves.length;
-        final todayAttendance = data.filteredAttendance.where((a) => 
+        final todayAttendance = data.filteredAttendance.where((a) =>
           a.date.year == DateTime.now().year &&
           a.date.month == DateTime.now().month &&
           a.date.day == DateTime.now().day
         ).firstOrNull;
         final hoursToday = todayAttendance?.workingHours ?? 0.0;
-        
+
         return [
           _buildStatsCard('My Tasks', '$myTasks', Icons.task_alt, AppTheme.primaryBlue),
           _buildStatsCard('Completed', '$completedTasks', Icons.check_circle, AppTheme.accentGreen),
@@ -333,36 +348,137 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
     );
   }
 
-  List<Widget> _buildQuickActions(user) {
+  List<Widget> _buildRoleBasedQuickActions(user) {
+    List<Widget> actions = [];
+
+    // Common actions for all users
+    if (RoleManager.hasPermission(user, Permission.createTask)) {
+      actions.add(_buildQuickAction('New Task', Icons.add_task, () => context.push('/tasks/create')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.applyLeave)) {
+      actions.add(_buildQuickAction('Apply Leave', Icons.calendar_today, () => context.push('/leaves/apply')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.markAttendance)) {
+      actions.add(_buildQuickAction('Attendance', Icons.access_time, () => context.push('/attendance')));
+    }
+
+    // Manager/Admin specific actions
+    if (RoleManager.hasPermission(user, Permission.assignTask)) {
+      actions.add(_buildQuickAction('Assign Task', Icons.assignment, () => context.push('/tasks/assign')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.approveLeave)) {
+      actions.add(_buildQuickAction('Approvals', Icons.check_circle, () => context.push('/leaves/approvals')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.viewTeamAnalytics)) {
+      actions.add(_buildQuickAction('Analytics', Icons.analytics, () => context.push('/analytics')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.createProject)) {
+      actions.add(_buildQuickAction('New Project', Icons.work, () => context.push('/projects/create')));
+    }
+
+    // Admin-only actions
+    if (RoleManager.hasPermission(user, Permission.createEmployee)) {
+      actions.add(_buildQuickAction('Add User', Icons.person_add, () => context.push('/employees/create')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.systemSettings)) {
+      actions.add(_buildQuickAction('Settings', Icons.settings, () => context.push('/settings/system')));
+    }
+
+    if (RoleManager.hasPermission(user, Permission.viewLogs)) {
+      actions.add(_buildQuickAction('System Logs', Icons.list_alt, () => context.push('/logs')));
+    }
+
+    // Staff-specific actions
+    if (!RoleManager.hasPermission(user, Permission.viewAllEmployees)) {
+      actions.add(_buildQuickAction('My Profile', Icons.person, () => context.push('/profile')));
+      actions.add(_buildQuickAction('Chat', Icons.chat, () => context.push('/chat')));
+      actions.add(_buildQuickAction('Support', Icons.help, () => context.push('/support')));
+    }
+
+    // Limit to 6 actions for better UI
+    return actions.take(6).toList();
+  }
+
+  Widget _buildDataVisibilityInfo(user, AppDataLoaded data) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.visibility, color: AppTheme.getRoleColor(user.role)),
+                const SizedBox(width: 8),
+                Text(
+                  'Your Data Access (${user.role.toUpperCase()})',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildDataAccessItem('Tasks', data.filteredTasks.length, Icons.task_alt),
+                _buildDataAccessItem('Projects', data.filteredProjects.length, Icons.work),
+                _buildDataAccessItem('Employees', data.filteredEmployees.length, Icons.people),
+                _buildDataAccessItem('Leaves', data.filteredLeaves.length, Icons.calendar_today),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _getDataAccessDescription(user),
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataAccessItem(String label, int count, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: Colors.grey[600]),
+        const SizedBox(height: 4),
+        Text(
+          count.toString(),
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10),
+        ),
+      ],
+    );
+  }
+
+  String _getDataAccessDescription(user) {
     switch (user.role.toLowerCase()) {
       case 'admin':
-        return [
-          _buildQuickAction('Add User', Icons.person_add, () => context.push('/employees/create')),
-          _buildQuickAction('Reports', Icons.analytics, () => context.push('/analytics')),
-          _buildQuickAction('Settings', Icons.settings, () => context.push('/settings')),
-          _buildQuickAction('Backup', Icons.backup, () {}),
-          _buildQuickAction('Logs', Icons.list_alt, () {}),
-          _buildQuickAction('Users', Icons.manage_accounts, () => context.push('/employees')),
-        ];
+        return 'You can see all data across the system';
       case 'manager':
-        return [
-          _buildQuickAction('Assign', Icons.assignment, () => context.push('/tasks/create')),
-          _buildQuickAction('Meeting', Icons.video_call, () {}),
-          _buildQuickAction('Review', Icons.rate_review, () {}),
-          _buildQuickAction('Approve', Icons.check_circle, () => context.push('/leaves')),
-          _buildQuickAction('Reports', Icons.analytics, () => context.push('/analytics')),
-          _buildQuickAction('Team', Icons.group, () => context.push('/employees')),
-        ];
+        return 'You can see your team data, projects you manage, and your own data';
       case 'staff':
       default:
-        return [
-          _buildQuickAction('Check Out', Icons.logout, () {}),
-          _buildQuickAction('Leave', Icons.calendar_today, () => context.push('/leaves/apply')),
-          _buildQuickAction('Payslip', Icons.receipt, () {}),
-          _buildQuickAction('Report', Icons.description, () {}),
-          _buildQuickAction('Chat', Icons.chat, () => context.push('/chat')),
-          _buildQuickAction('Help', Icons.help, () {}),
-        ];
+        return 'You can see data assigned to you and data you created';
     }
   }
 
@@ -376,7 +492,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 28),
+              Icon(icon, size: 24),
               const SizedBox(height: 8),
               Text(
                 label,
@@ -437,33 +553,88 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
   }
 
   Widget _buildMoreView(user, AppDataState appDataState) {
+    List<Widget> sections = [];
+
+    // Management section - Role-based
+    List<Widget> managementItems = [];
+    if (RoleManager.hasPermission(user, Permission.viewAllEmployees)) {
+      managementItems.add(_buildMenuItem(Icons.people, 'Employees', () => context.push('/employees')));
+    }
+    if (RoleManager.hasPermission(user, Permission.viewProjects)) {
+      managementItems.add(_buildMenuItem(Icons.folder, 'Projects', () => context.push('/projects')));
+    }
+    if (RoleManager.hasPermission(user, Permission.viewLeaves)) {
+      managementItems.add(_buildMenuItem(Icons.calendar_today, 'Leave Management', () => context.push('/leaves')));
+    }
+    if (RoleManager.hasPermission(user, Permission.assignTask)) {
+      managementItems.add(_buildMenuItem(Icons.assignment, 'Task Assignment', () => context.push('/tasks/assign')));
+    }
+
+    if (managementItems.isNotEmpty) {
+      sections.add(_buildMenuSection('Management', managementItems));
+      sections.add(const SizedBox(height: 24));
+    }
+
+    // Analytics & Reports section - Role-based
+    List<Widget> analyticsItems = [];
+    if (RoleManager.hasPermission(user, Permission.viewAnalytics)) {
+      analyticsItems.add(_buildMenuItem(Icons.analytics, 'System Analytics', () => context.push('/analytics')));
+    }
+    if (RoleManager.hasPermission(user, Permission.viewTeamAnalytics)) {
+      analyticsItems.add(_buildMenuItem(Icons.bar_chart, 'Team Reports', () => context.push('/reports/team')));
+    }
+    if (RoleManager.hasPermission(user, Permission.viewAttendance)) {
+      analyticsItems.add(_buildMenuItem(Icons.history, 'Attendance History', () => context.push('/attendance/history')));
+    }
+    if (RoleManager.hasPermission(user, Permission.generateReports)) {
+      analyticsItems.add(_buildMenuItem(Icons.description, 'Generate Reports', () => context.push('/reports')));
+    }
+
+    if (analyticsItems.isNotEmpty) {
+      sections.add(_buildMenuSection('Analytics & Reports', analyticsItems));
+      sections.add(const SizedBox(height: 24));
+    }
+
+    // System Administration - Admin only
+    List<Widget> adminItems = [];
+    if (RoleManager.hasPermission(user, Permission.manageUsers)) {
+      adminItems.add(_buildMenuItem(Icons.manage_accounts, 'User Management', () => context.push('/users')));
+    }
+    if (RoleManager.hasPermission(user, Permission.systemSettings)) {
+      adminItems.add(_buildMenuItem(Icons.admin_panel_settings, 'System Settings', () => context.push('/settings/system')));
+    }
+    if (RoleManager.hasPermission(user, Permission.viewLogs)) {
+      adminItems.add(_buildMenuItem(Icons.list_alt, 'System Logs', () => context.push('/logs')));
+    }
+    if (RoleManager.hasPermission(user, Permission.backupData)) {
+      adminItems.add(_buildMenuItem(Icons.backup, 'Backup & Restore', () => context.push('/backup')));
+    }
+
+    if (adminItems.isNotEmpty) {
+      sections.add(_buildMenuSection('System Administration', adminItems));
+      sections.add(const SizedBox(height: 24));
+    }
+
+    // Communication section - All users
+    sections.add(_buildMenuSection('Communication', [
+      _buildMenuItem(Icons.chat, 'Chat', () => context.push('/chat')),
+      _buildMenuItem(Icons.notifications, 'Notifications', () {}),
+      if (RoleManager.hasPermission(user, Permission.createChannels))
+        _buildMenuItem(Icons.group_add, 'Create Channel', () {}),
+    ]));
+    sections.add(const SizedBox(height: 24));
+
+    // Account section - All users
+    sections.add(_buildMenuSection('Account', [
+      _buildMenuItem(Icons.person, 'Profile', () => context.push('/profile')),
+      _buildMenuItem(Icons.settings, 'Settings', () => context.push('/settings')),
+      if (!RoleManager.hasPermission(user, Permission.viewAllEmployees))
+        _buildMenuItem(Icons.help, 'Support', () => context.push('/support')),
+    ]));
+
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [
-        _buildMenuSection('Management', [
-          if (user.role.toLowerCase() == 'admin' || user.role.toLowerCase() == 'manager')
-            _buildMenuItem(Icons.people, 'Employees', () => context.push('/employees')),
-          if (user.role.toLowerCase() == 'admin' || user.role.toLowerCase() == 'manager')
-            _buildMenuItem(Icons.folder, 'Projects', () => context.push('/projects')),
-          _buildMenuItem(Icons.calendar_today, 'Leave Management', () => context.push('/leaves')),
-        ]),
-        const SizedBox(height: 24),
-        _buildMenuSection('Analytics & Reports', [
-          if (user.role.toLowerCase() == 'admin' || user.role.toLowerCase() == 'manager')
-            _buildMenuItem(Icons.analytics, 'Analytics', () => context.push('/analytics')),
-          _buildMenuItem(Icons.history, 'Attendance History', () => context.push('/attendance/history')),
-        ]),
-        const SizedBox(height: 24),
-        _buildMenuSection('Communication', [
-          _buildMenuItem(Icons.chat, 'Chat', () => context.push('/chat')),
-          _buildMenuItem(Icons.notifications, 'Notifications', () {}),
-        ]),
-        const SizedBox(height: 24),
-        _buildMenuSection('Account', [
-          _buildMenuItem(Icons.person, 'Profile', () => context.push('/profile')),
-          _buildMenuItem(Icons.settings, 'Settings', () => context.push('/settings')),
-        ]),
-      ],
+      children: sections,
     );
   }
 
@@ -530,7 +701,7 @@ class _RoleBasedDashboardState extends State<RoleBasedDashboard> {
   String _getRoleBasedGreeting(user) {
     final hour = DateTime.now().hour;
     String timeGreeting;
-    
+
     if (hour < 12) {
       timeGreeting = 'Good Morning';
     } else if (hour < 17) {

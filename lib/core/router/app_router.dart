@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:work_buddy/presentation/blocs/auth/auth_state.dart';
 import 'package:work_buddy/presentation/pages/chat/chat_page.dart';
 import 'package:work_buddy/presentation/pages/task/task_kanban_page.dart';
@@ -28,6 +27,7 @@ import '../../presentation/pages/analytics/analytics_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/blocs/auth/auth_bloc.dart';
+import '../utils/role_manager.dart';
 // Additional pages
 import '../../presentation/pages/reports/reports_page.dart';
 import '../../presentation/pages/admin/user_management_page.dart';
@@ -41,6 +41,7 @@ import '../../presentation/pages/reports/submit_report_page.dart';
 import '../../presentation/pages/support/support_page.dart';
 import '../../presentation/pages/activity/activities_page.dart';
 import '../../presentation/pages/activity/team_activities_page.dart';
+import '../../presentation/pages/error/unauthorized_page.dart';
 
 class AppRouter {
   static GoRouter createRouter(AuthBloc authBloc) {
@@ -57,10 +58,24 @@ class AppRouter {
         if (!isLoggedIn && !isLoggingIn && !isSplash) {
           return '/login';
         }
+        
         // If user is logged in and on login/splash page, redirect to dashboard
         if (isLoggedIn && (isLoggingIn || isSplash)) {
           return '/dashboard';
         }
+
+        // Role-based route access control
+        if (isLoggedIn && authState is AuthAuthenticated) {
+          final user = authState.user;
+          final currentRoute = state.matchedLocation;
+          
+          // Check if user has access to the current route
+          if (!RoleManager.canAccessRoute(user, currentRoute)) {
+            // Redirect to unauthorized page if user doesn't have access
+            return '/unauthorized';
+          }
+        }
+        
         return null;
       },
     routes: [
@@ -280,6 +295,11 @@ class AppRouter {
         path: '/activities/team',
         name: 'team-activities',
         builder: (context, state) => const TeamActivitiesPage(),
+      ),
+      GoRoute(
+        path: '/unauthorized',
+        name: 'unauthorized',
+        builder: (context, state) => const UnauthorizedPage(),
       ),
     ],
     );

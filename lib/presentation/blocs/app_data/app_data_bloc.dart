@@ -70,6 +70,14 @@ class UpdateProjectEvent extends AppDataEvent {
   List<Object?> get props => [project];
 }
 
+class DeleteProjectEvent extends AppDataEvent {
+  final String projectId;
+  const DeleteProjectEvent(this.projectId);
+
+  @override
+  List<Object?> get props => [projectId];
+}
+
 // Task Events
 class CreateTaskEvent extends AppDataEvent {
   final Task task;
@@ -85,6 +93,14 @@ class UpdateTaskEvent extends AppDataEvent {
 
   @override
   List<Object?> get props => [task];
+}
+
+class DeleteTaskEvent extends AppDataEvent {
+  final String taskId;
+  const DeleteTaskEvent(this.taskId);
+
+  @override
+  List<Object?> get props => [taskId];
 }
 
 // Leave Events
@@ -302,8 +318,10 @@ class AppDataBloc extends Bloc<AppDataEvent, AppDataState> {
     on<DeleteEmployeeEvent>(_onDeleteEmployee);
     on<CreateProjectEvent>(_onCreateProject);
     on<UpdateProjectEvent>(_onUpdateProject);
+    on<DeleteProjectEvent>(_onDeleteProject);
     on<CreateTaskEvent>(_onCreateTask);
     on<UpdateTaskEvent>(_onUpdateTask);
+    on<DeleteTaskEvent>(_onDeleteTask);
     on<CreateLeaveRequestEvent>(_onCreateLeaveRequest);
     on<UpdateLeaveRequestEvent>(_onUpdateLeaveRequest);
     on<MarkAttendanceEvent>(_onMarkAttendance);
@@ -433,6 +451,16 @@ class AppDataBloc extends Bloc<AppDataEvent, AppDataState> {
     }
   }
 
+  Future<void> _onDeleteProject(DeleteProjectEvent event, Emitter<AppDataState> emit) async {
+    try {
+      if (_currentUser != null && RoleManager.hasPermission(_currentUser!, Permission.deleteProject)) {
+        await _dataSyncService.deleteProject(event.projectId);
+      }
+    } catch (e) {
+      emit(AppDataError('Failed to delete project: $e'));
+    }
+  }
+
   // Task operations
   Future<void> _onCreateTask(CreateTaskEvent event, Emitter<AppDataState> emit) async {
     try {
@@ -451,6 +479,16 @@ class AppDataBloc extends Bloc<AppDataEvent, AppDataState> {
       }
     } catch (e) {
       emit(AppDataError('Failed to update task: $e'));
+    }
+  }
+
+  Future<void> _onDeleteTask(DeleteTaskEvent event, Emitter<AppDataState> emit) async {
+    try {
+      if (_currentUser != null && RoleManager.hasPermission(_currentUser!, Permission.deleteTask)) {
+        await _dataSyncService.deleteTask(event.taskId);
+      }
+    } catch (e) {
+      emit(AppDataError('Failed to delete task: $e'));
     }
   }
 

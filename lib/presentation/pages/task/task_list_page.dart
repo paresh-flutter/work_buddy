@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import '../../blocs/app_data/app_data_bloc.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -43,11 +44,32 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
           builder: (context, appDataState) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Tasks'),
-                backgroundColor: AppTheme.getRoleColor(currentUser.role),
+                title: const Text('Tasks', style: TextStyle(color: Colors.white),),
+                actionsIconTheme: IconThemeData(color: Colors.white),
+                iconTheme: IconThemeData(color: Colors.white),
+                backgroundColor: Colors.transparent,
                 foregroundColor: Colors.white,
+                flexibleSpace: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppTheme.getRoleColor(currentUser.role),
+                        AppTheme.getRoleColor(currentUser.role).withValues(alpha: 0.8),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                ),
                 bottom: TabBar(
                   controller: _tabController,
+                  tabAlignment: TabAlignment.center,
+                  labelStyle: TextStyle(color: Colors.white),
+                  unselectedLabelColor: Colors.white,
+                  unselectedLabelStyle: TextStyle(color: Colors.white),
+                  indicatorColor: Colors.white,
+                  indicatorPadding: EdgeInsets.zero,
+                  indicatorSize: TabBarIndicatorSize.tab,
                   tabs: const [
                     Tab(text: 'All'),
                     Tab(text: 'To Do'),
@@ -60,25 +82,25 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
                     icon: const Icon(Icons.view_kanban),
                     onPressed: () => context.push('/tasks/kanban'),
                   ),
-                  if (RoleManager.hasPermission(currentUser, Permission.createTask))
-                    IconButton(
-                      icon: const Icon(Icons.add),
-                      onPressed: () => context.push('/tasks/create'),
-                    ),
+                  // if (RoleManager.hasPermission(currentUser, Permission.createTask))
+                  //   IconButton(
+                  //     icon: const Icon(Icons.add),
+                  //     onPressed: () => context.push('/tasks/create'),
+                  //   ),
                 ],
               ),
               body: Column(
                 children: [
                   // Filters and Sort
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16.w),
                     child: Row(
                       children: [
-                        Expanded(
+                        Flexible(
                           child: _buildFilterDropdown(),
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
+                        SizedBox(width: 16.w),
+                        Flexible(
                           child: _buildSortDropdown(),
                         ),
                       ],
@@ -113,6 +135,7 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
 
   Widget _buildFilterDropdown() {
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: _selectedFilter,
       decoration: const InputDecoration(
         labelText: 'Filter',
@@ -135,6 +158,7 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
 
   Widget _buildSortDropdown() {
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: _selectedSort,
       decoration: const InputDecoration(
         labelText: 'Sort by',
@@ -183,6 +207,11 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
     }
 
     List<Task> tasks = appDataState.filteredTasks;
+
+    // Apply role-based filtering first
+    tasks = tasks.where((task) =>
+      RoleManager.canViewTask(currentUser, task)
+    ).toList();
 
     // Apply status filter
     if (status != 'all') {
@@ -244,7 +273,7 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
         context.read<AppDataBloc>().add(AppDataRefresh());
       },
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         itemCount: tasks.length,
         itemBuilder: (context, index) {
           final task = tasks[index];
@@ -262,9 +291,9 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
         return tasks.where((task) => task.createdById == currentUser.id).toList();
       case 'Overdue':
         final now = DateTime.now();
-        return tasks.where((task) => 
-          task.dueDate != null && 
-          task.dueDate!.isBefore(now) && 
+        return tasks.where((task) =>
+          task.dueDate != null &&
+          task.dueDate!.isBefore(now) &&
           task.status != 'completed'
         ).toList();
       case 'Completed':
@@ -308,8 +337,8 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
         ? appDataState.projects.where((p) => p.id == task.projectId).firstOrNull
         : null;
 
-    final isOverdue = task.dueDate != null && 
-        task.dueDate!.isBefore(DateTime.now()) && 
+    final isOverdue = task.dueDate != null &&
+        task.dueDate!.isBefore(DateTime.now()) &&
         task.status != 'completed';
 
     return Card(
@@ -332,8 +361,8 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        decoration: task.status == 'completed' 
-                            ? TextDecoration.lineThrough 
+                        decoration: task.status == 'completed'
+                            ? TextDecoration.lineThrough
                             : null,
                       ),
                     ),
@@ -420,8 +449,8 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
                   const Spacer(),
                   if (task.dueDate != null) ...[
                     Icon(
-                      Icons.schedule, 
-                      size: 16, 
+                      Icons.schedule,
+                      size: 16,
                       color: isOverdue ? Colors.red : Colors.grey[500],
                     ),
                     const SizedBox(width: 4),
@@ -436,7 +465,7 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
                   ],
                 ],
               ),
-              if (RoleManager.hasPermission(currentUser, Permission.editTask) && 
+              if (RoleManager.hasPermission(currentUser, Permission.editTask) &&
                   (task.assigneeId == currentUser.id || task.createdById == currentUser.id)) ...[
                 const SizedBox(height: 12),
                 Row(
@@ -494,7 +523,7 @@ class _TaskListPageState extends State<TaskListPage> with SingleTickerProviderSt
   Widget _buildStatusChip(String status) {
     Color color;
     String label;
-    
+
     switch (status) {
       case 'todo':
         color = Colors.grey;
